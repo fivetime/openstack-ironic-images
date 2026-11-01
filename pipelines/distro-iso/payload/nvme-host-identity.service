@@ -5,7 +5,11 @@ Description=Generate this machine's NVMe-oF host identity
 Documentation=man:nvme-gen-hostnqn(1)
 DefaultDependencies=no
 ConditionPathExists=!/etc/nvme/hostnqn
-After=local-fs.target
+# Not After=local-fs.target: nvmefc-boot-connections runs before local-fs-pre,
+# so that closes an ordering cycle. systemd breaks it by deleting a job -
+# local-fs.target on one boot, this unit on the next - and reports "degraded"
+# (Server09, 2026-11-01). This only needs a writable /etc.
+After=systemd-remount-fs.service
 Before=sysinit.target shutdown.target nvmf-autoconnect.service nvmefc-boot-connections.service
 Conflicts=shutdown.target
 

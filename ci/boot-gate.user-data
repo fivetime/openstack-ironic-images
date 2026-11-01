@@ -30,6 +30,11 @@ fail() {
 # The first-boot unit really ran: an offline check cannot see a unit whose
 # condition is never met (ConditionFirstBoot on an empty machine-id, 2026-11-01).
 [ -e /var/lib/wipe-stale-tail.done ] || fail wipe-stale-tail
+# Nor can it see an ordering cycle: systemd deletes a job and carries on.
+if journalctl -b --no-pager -o cat | grep -E 'ordering cycle' | grep -qE 'nvme-host-identity|wipe-stale-tail'; then
+    fail ordering-cycle
+fi
+[ -s /etc/nvme/hostnqn ] || fail nvme-host-identity
 
 # The bridge plugin from /opt/cni/bin: the node reaches Ready without pulling a
 # CNI image. isDefaultGateway alone - a route in the IPAM as well makes the
