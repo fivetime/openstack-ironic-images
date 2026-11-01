@@ -631,6 +631,36 @@ nvme_host_identity_installed() {
     fi
 }
 
+# cloud-init's local stage ordered after the coldplug: payload/'s drop-in
+# as it is in the repository. Without it a bond in network_data is
+# rendered with the member "None" whenever the NIC drivers are slower
+# than cloud-init (they load in the root filesystem, not the initramfs).
+cloudinit_waits_for_nics() {
+    local r=$1 p=$SCRIPT_DIR/payload d=etc/systemd/system/cloud-init-local.service.d/10-wait-nics.conf
+    cmp -s "$p/cloud-init-local-wait-nics.conf" "$r/$d" || return 1
+    [[ -e "$r/usr/lib/systemd/system/cloud-init-local.service" || -e "$r/lib/systemd/system/cloud-init-local.service" ]] || return 1
+    if grep -qsx 'SELINUX=enforcing' "$r/etc/selinux/config"; then
+        python3 -c 'import os, sys; [os.getxattr(f, "security.selinux") for f in sys.argv[1:]]' \
+            "$r/$d" 2>/dev/null || return 1
+    fi
+}
+
+# The first-boot unit that clears the end of the space the root grows
+# into: payload/'s script and unit as they are in the repository, enabled.
+wipe_stale_tail_installed() {
+    local r=$1 p=$SCRIPT_DIR/payload u=etc/systemd/system/wipe-stale-tail.service
+    cmp -s "$p/wipe-stale-tail" "$r/usr/local/sbin/wipe-stale-tail" || return 1
+    [[ -x "$r/usr/local/sbin/wipe-stale-tail" ]] || return 1
+    cmp -s "$p/wipe-stale-tail.service" "$r/$u" || return 1
+    [[ -L "$r/etc/systemd/system/sysinit.target.wants/wipe-stale-tail.service" ]] || return 1
+    # It writes with python3, not dd (uutils dd cannot seek on a disk).
+    [[ -x "$r/usr/bin/python3" ]] || return 1
+    if grep -qsx 'SELINUX=enforcing' "$r/etc/selinux/config"; then
+        python3 -c 'import os, sys; [os.getxattr(f, "security.selinux") for f in sys.argv[1:]]' \
+            "$r/usr/local/sbin/wipe-stale-tail" "$r/$u" 2>/dev/null || return 1
+    fi
+}
+
 # Whether cloud-init will actually run on the deployed machine and read
 # the config drive Ironic attaches.
 #
@@ -778,6 +808,12 @@ verify_image() {
     chk "cloud-init runs and uses ConfigDrive (growth and networking on)" \
         "the machine boots with no metadata, no network and a 12 GB root" \
         cloudinit_will_work "$mnt"
+    chk "cloud-init waits for the NICs (local stage after the udev coldplug)" \
+        "a bond from network_data gets the member \"None\" and never speaks LACP" \
+        cloudinit_waits_for_nics "$mnt"
+    chk "stale signatures cleared before the root grows (wipe-stale-tail enabled)" \
+        "a previous deployment's ZFS labels end up in the root and every boot after the first stops in dracut" \
+        wipe_stale_tail_installed "$mnt"
     # 10 cloud-init only *calls* growpart. On RPM distros the tool is its
     #    own package, and without it the root stays the image's size on
     #    whatever disk it lands on (10 GB of 371 GB, first Rocky deploy).

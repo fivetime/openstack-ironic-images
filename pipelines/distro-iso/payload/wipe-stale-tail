@@ -1,0 +1,64 @@
+#!/bin/sh
+# Zero the last 2 MiB of the free space the root partition is about to grow
+# into, once, on first boot, before cloud-init's growpart.
+#
+# Run by wipe-stale-tail.service. The image is written over the first few
+# GB of the disk; Ironic puts the config drive at the very end; everything
+# in between is whatever the previous deployment left there. Cleaning in
+# "metadata" mode only wipes the first and last MBs of the disk, which is
+# where the config drive goes, not where the old root ended.
+#
+# Why: a filesystem that keeps signatures at its end - ZFS keeps two of
+# its four labels in the last 512 KiB of the vdev - leaves them right
+# before the config drive, which is exactly where growpart ends the root
+# partition. The root then carries ext4 (or XFS) and zfs_member at once,
+# blkid calls it ambivalent, udev creates no /dev/disk/by-uuid link, and
+# every boot after the first stops in dracut waiting for root=UUID=...
+# (ubuntu-26.04-baremetal on Server09 after freebsd-zfs-*, 2026-11-01; the
+# same labels suspended a ZFS pool there on 2026-09-26). update-grub run
+# in that state also falls back to root=/dev/sdX2.
+#
+# Only the free space is touched: the gap between the end of the root
+# partition and the next partition (or the backup GPT). Once the root has
+# grown there is no gap and this does nothing.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+set -eu
+
+# The root partition; a device given as $1 stands in for it (testing).
+src=${1:-$(findmnt -no SOURCE /)}
+part=$(basename "$(readlink -f "$src")")
+sys=/sys/class/block/$part
+[ -e "$sys/partition" ] || exit 0
+disk=$(basename "$(readlink -f "$sys/..")")
+
+# sysfs counts in 512-byte sectors whatever the logical block size.
+end=$(( $(cat "$sys/start") + $(cat "$sys/size") ))
+next=
+for p in /sys/block/"$disk"/"$disk"*; do
+    [ -e "$p/start" ] || continue
+    s=$(cat "$p/start")
+    if [ "$s" -ge "$end" ] && { [ -z "$next" ] || [ "$s" -lt "$next" ]; }; then
+        next=$s
+    fi
+done
+# No partition after the root: stop short of the backup GPT (33 sectors).
+[ -n "$next" ] || next=$(( $(cat "/sys/block/$disk/size") - 34 ))
+
+n=4096
+if [ $(( next - end )) -le "$n" ]; then
+    exit 0
+fi
+# Not dd: Ubuntu 26.04's dd is uutils (0.8.0), which fails to seek on a
+# block device ("Illegal seek"). python3 is there for cloud-init anyway.
+python3 - "/dev/$disk" $(( (next - n) * 512 )) $(( n * 512 )) <<'EOF'
+import os, sys
+dev, off, length = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+fd = os.open(dev, os.O_WRONLY)
+try:
+    if os.pwrite(fd, bytes(length), off) != length:
+        sys.exit("short write")
+    os.fsync(fd)
+finally:
+    os.close(fd)
+EOF
+logger -t wipe-stale-tail -- "zeroed /dev/$disk sectors $(( next - n ))-$(( next - 1 )) (end of the free space after $part)" 2>/dev/null || true

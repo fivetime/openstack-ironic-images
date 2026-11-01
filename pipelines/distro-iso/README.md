@@ -64,7 +64,7 @@ the day it ran.
 
 ## The console contract (what verify enforces)
 
-Fourteen checks, each printing its own verdict - a checker that only speaks
+Seventeen checks, each printing its own verdict - a checker that only speaks
 when it is unhappy cannot be told apart from one that did not run. A
 failure is a build failure: no image, no manifest, no upload.
 
@@ -79,6 +79,8 @@ failure is a build failure: no image, no manifest, no upload.
     ok   template identity (empty machine-id, no ssh host keys, no NVMe hostnqn/hostid)
     ok   NVMe-oF host identity generated on first boot (nvme-host-identity enabled)
     ok   cloud-init runs and uses ConfigDrive (growth and networking on)
+    ok   cloud-init waits for the NICs (local stage after the udev coldplug)
+    ok   stale signatures cleared before the root grows (wipe-stale-tail enabled)
     ok   growpart tool present (root grows to the disk on first boot)
     ok   no hypervisor guest agent (qemu-ga, vmtoolsd, hv_kvp_daemon, spice-vdagent)
     ok   NIC receive rings raised at boot (nic-rx-ring + udev rule, in the initramfs)
@@ -208,6 +210,50 @@ machine would inherit grants the last one never revoked. A file that is
 already there - an operator's, or an earlier boot's - is left alone. The
 template check fails on either file in the image; a second check compares
 script and unit byte for byte with `payload/` and wants the unit enabled.
+
+## cloud-init waits for the NICs (payload/)
+
+With no network stack in the initramfs (next section) the NIC drivers load
+in the root filesystem, from the coldplug `systemd-udev-trigger` starts.
+`cloud-init-local.service` is ordered only after `systemd-remount-fs` and
+can win that race. cloud-init then looks the NICs up by MAC and finds
+none; for the physical links it waits for udev and looks again, but the
+names it gives a bond's members come from the first lookup only
+(`convert_net_json`, `link_id_info`). The bond Ironic describes for a port
+group is rendered with the member `None`: netplan creates a bond `None`
+and a `bond0` with no slave, the NIC stays on its own, no LACP frame ever
+leaves it, and the switch keeps the port-channel in LACP fallback
+(cloud-init 26.1, Server09, 2026-11-01; server07's 2026-09-08 acceptance
+passed because its initramfs still carried the NIC drivers). Both answer
+files install `cloud-init-local-wait-nics.conf` as a drop-in that orders
+the local stage after `systemd-udev-trigger` and runs `udevadm settle`
+first; a check compares it byte for byte with `payload/`.
+
+## Stale signatures where the root grows (payload/)
+
+The image covers the first few GB of the disk and Ironic writes the config
+drive at its very end; the space between is whatever the previous
+deployment left. Metadata cleaning wipes only the first and last MBs of
+the disk. A filesystem that keeps signatures at its end - ZFS keeps two of
+its four labels in the last 512 KiB of the vdev - leaves them right before
+the config drive, which is exactly where growpart ends the grown root. On
+Server09 after the `freebsd-zfs-*` acceptance, `wipefs` found ext4 plus two
+`zfs_member` labels (`zroot`) on the Ubuntu root; `blkid -p` called it
+ambivalent (exit 2), udev made no `/dev/disk/by-uuid` link, and every boot
+after the first stopped in dracut waiting for `root=UUID=...` - the first
+boot worked only because the root had not grown yet (2026-11-01; the same
+labels suspended a ZFS pool there on 2026-09-26). `update-grub` run in
+that state silently writes `root=/dev/sdX2` instead.
+
+`wipe-stale-tail.service` (`ConditionFirstBoot=yes`, before
+cloud-init-local) zeroes the last 2 MiB of the free space after the root
+partition - up to the next partition, or the backup GPT - before growpart
+runs, and does nothing once there is no gap. It writes with python3: the
+`dd` on Ubuntu 26.04 is uutils 0.8.0, which fails to seek on a block
+device. Reproduced on a loop disk with a real ZFS pool grown the same way:
+without the unit `blkid -p` exits 2 with ext4 + two `zfs_member`; with it,
+ext4 alone, and the config-drive partition is unchanged. A check compares
+script and unit with `payload/` and wants the unit enabled.
 
 ## No network in the initramfs
 

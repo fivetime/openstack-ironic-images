@@ -1,0 +1,18 @@
+# First boot: clear what a previous deployment left where the root
+# partition is about to grow, before cloud-init's growpart reaches it.
+# See /usr/local/sbin/wipe-stale-tail.
+[Unit]
+Description=Clear stale signatures where the root partition will grow
+DefaultDependencies=no
+ConditionFirstBoot=yes
+After=systemd-remount-fs.service
+Before=cloud-init-local.service cloud-init-network.service cloud-init.service sysinit.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/wipe-stale-tail
+
+[Install]
+WantedBy=sysinit.target

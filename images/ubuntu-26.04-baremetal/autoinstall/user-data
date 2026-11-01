@@ -200,3 +200,20 @@ autoinstall:
       chmod 0755 /target/usr/local/sbin/nvme-host-identity
       echo '@@B64:nvme-host-identity.service@@' | base64 -d > /target/etc/systemd/system/nvme-host-identity.service
     - curtin in-target --target=/target -- systemctl enable nvme-host-identity.service
+    #    cloud-init's local stage waits for the coldplug: the NIC drivers
+    #    load in the root filesystem, and a lookup that runs before them
+    #    renders a bond whose member is "None" (Server09, 2026-11-01).
+    #    The drop-in comes from payload/; checked by the verify stage.
+    - |
+      mkdir -p /target/etc/systemd/system/cloud-init-local.service.d
+      echo '@@B64:cloud-init-local-wait-nics.conf@@' | base64 -d > /target/etc/systemd/system/cloud-init-local.service.d/10-wait-nics.conf
+    #    And the space the root grows into is cleared first: a previous
+    #    deployment's end-of-filesystem signatures (ZFS labels) sit right
+    #    before the config drive, growpart takes them into the root, blkid
+    #    calls the root ambivalent and every later boot stops in dracut
+    #    (Server09 after freebsd-zfs-*, 2026-11-01). From payload/.
+    - |
+      echo '@@B64:wipe-stale-tail@@' | base64 -d > /target/usr/local/sbin/wipe-stale-tail
+      chmod 0755 /target/usr/local/sbin/wipe-stale-tail
+      echo '@@B64:wipe-stale-tail.service@@' | base64 -d > /target/etc/systemd/system/wipe-stale-tail.service
+    - curtin in-target --target=/target -- systemctl enable wipe-stale-tail.service
