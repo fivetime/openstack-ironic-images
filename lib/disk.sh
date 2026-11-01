@@ -48,26 +48,36 @@ disk_mount() {
 # then forced away, the filesystem can come back empty (seen 2026-09-08 -
 # a finished 4 GB install left with 11 inodes).
 disk_find_root_partition() {
-    local loop=$1 dir=$2 opts=${3:-} part fstype
+    local loop=$1 dir=$2 opts=${3:-} part fstype try
     mkdir -p "$dir"
-    for part in "$loop"p*; do
-        [[ -b "$part" ]] || continue
-        fstype=$(blkid -o value -s TYPE "$part" 2>/dev/null || true)
-        case "$fstype" in
-            ext4|xfs|btrfs) ;;
-            *) continue ;;
-        esac
-        if [[ -n "$opts" ]]; then
-            mount -o "$opts" "$part" "$dir"
-        else
-            mount "$part" "$dir"
-        fi
-        if [[ -x "$dir/sbin/init" || -L "$dir/sbin/init" ]]; then
-            on_cleanup "mountpoint -q '$dir' && umount '$dir' || true"
-            printf '%s\n' "$part"
-            return 0
-        fi
-        umount "$dir"
+    # Partition nodes appear asynchronously after losetup -P, and blkid can
+    # miss a node udev is still probing. A device re-attached right after a
+    # detach showed neither once: "no root filesystem" in the verify stage of
+    # an image whose layer stage had just mounted it (2026-11-01). So look a
+    # few times before saying there is none.
+    for try in 1 2 3 4 5; do
+        for part in "$loop"p*; do
+            [[ -b "$part" ]] || continue
+            fstype=$(blkid -o value -s TYPE "$part" 2>/dev/null || true)
+            case "$fstype" in
+                ext4|xfs|btrfs) ;;
+                *) continue ;;
+            esac
+            if [[ -n "$opts" ]]; then
+                mount -o "$opts" "$part" "$dir"
+            else
+                mount "$part" "$dir"
+            fi
+            if [[ -x "$dir/sbin/init" || -L "$dir/sbin/init" ]]; then
+                on_cleanup "mountpoint -q '$dir' && umount '$dir' || true"
+                printf '%s\n' "$part"
+                return 0
+            fi
+            umount "$dir"
+        done
+        ((try < 5)) || break
+        udevadm settle --timeout=10 2>/dev/null || true
+        sleep 2
     done
     return 1
 }
