@@ -1,10 +1,14 @@
 # First boot: clear what a previous deployment left where the root
 # partition is about to grow, before cloud-init's growpart reaches it.
 # See /usr/local/sbin/wipe-stale-tail.
+#
+# Not ConditionFirstBoot: the image's machine-id is empty, not "uninitialized",
+# and systemd does not count that as a first boot - the unit was skipped on the
+# first real deployment (Server09, 2026-11-01). A marker makes it run once.
 [Unit]
 Description=Clear stale signatures where the root partition will grow
 DefaultDependencies=no
-ConditionFirstBoot=yes
+ConditionPathExists=!/var/lib/wipe-stale-tail.done
 After=systemd-remount-fs.service
 Before=cloud-init-local.service cloud-init-network.service cloud-init.service sysinit.target shutdown.target
 Conflicts=shutdown.target
@@ -13,6 +17,7 @@ Conflicts=shutdown.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/local/sbin/wipe-stale-tail
+ExecStartPost=/usr/bin/touch /var/lib/wipe-stale-tail.done
 
 [Install]
 WantedBy=sysinit.target

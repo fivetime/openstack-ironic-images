@@ -245,7 +245,7 @@ boot worked only because the root had not grown yet (2026-11-01; the same
 labels suspended a ZFS pool there on 2026-09-26). `update-grub` run in
 that state silently writes `root=/dev/sdX2` instead.
 
-`wipe-stale-tail.service` (`ConditionFirstBoot=yes`, before
+`wipe-stale-tail.service` (once, by a marker in `/var/lib`, before
 cloud-init-local) zeroes the last 2 MiB of the free space after the root
 partition - up to the next partition, or the backup GPT - before growpart
 runs, and does nothing once there is no gap. It writes with python3: the
@@ -253,7 +253,12 @@ runs, and does nothing once there is no gap. It writes with python3: the
 device. Reproduced on a loop disk with a real ZFS pool grown the same way:
 without the unit `blkid -p` exits 2 with ext4 + two `zfs_member`; with it,
 ext4 alone, and the config-drive partition is unchanged. A check compares
-script and unit with `payload/` and wants the unit enabled.
+script and unit with `payload/` and wants the unit enabled; the boot gate of
+the layered images wants the marker, because the unit has to have actually
+run. It is not `ConditionFirstBoot=yes`: the template's machine-id is empty,
+not `uninitialized`, systemd does not count that as a first boot, and the
+first version of the unit was skipped on real hardware with every offline
+check green (Server09, 2026-11-01).
 
 ## No network in the initramfs
 

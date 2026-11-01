@@ -27,6 +27,10 @@ fail() {
     exit 1
 }
 
+# The first-boot unit really ran: an offline check cannot see a unit whose
+# condition is never met (ConditionFirstBoot on an empty machine-id, 2026-11-01).
+[ -e /var/lib/wipe-stale-tail.done ] || fail wipe-stale-tail
+
 # The bridge plugin from /opt/cni/bin: the node reaches Ready without pulling a
 # CNI image. isDefaultGateway alone - a route in the IPAM as well makes the
 # second RTM_NEWROUTE fail with "file exists" and no sandbox starts.

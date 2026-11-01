@@ -652,6 +652,9 @@ wipe_stale_tail_installed() {
     cmp -s "$p/wipe-stale-tail" "$r/usr/local/sbin/wipe-stale-tail" || return 1
     [[ -x "$r/usr/local/sbin/wipe-stale-tail" ]] || return 1
     cmp -s "$p/wipe-stale-tail.service" "$r/$u" || return 1
+    # The template's machine-id is empty, which systemd does not call a first
+    # boot: a unit conditioned on that never runs.
+    ! grep -qs '^ConditionFirstBoot=yes' "$r/$u" || return 1
     [[ -L "$r/etc/systemd/system/sysinit.target.wants/wipe-stale-tail.service" ]] || return 1
     # It writes with python3, not dd (uutils dd cannot seek on a disk).
     [[ -x "$r/usr/bin/python3" ]] || return 1
