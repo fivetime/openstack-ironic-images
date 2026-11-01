@@ -46,6 +46,18 @@ mkdir -p "$LC/mirror" "$LC/images"
 rows() {
     python3 -c 'import sys,yaml; d=yaml.safe_load(open(sys.argv[1])); print("\n".join(eval(sys.argv[2])))' "$1" "$2"
 }
+# snapshot_url <url> <resolved_at> - the same Ubuntu pool file on
+# snapshot.ubuntu.com as of the lock's resolution time; empty when the URL
+# is not an Ubuntu archive pool URL or the time is unknown.
+snapshot_url() {
+    local ts
+    [[ "$1" =~ ^https?://(archive|security|[a-z][a-z]\.archive)\.ubuntu\.com/ubuntu/(pool/.+)$ ]] || return 0
+    ts=$(python3 -c 'import sys,datetime
+v=sys.argv[1]
+if v:
+    print(datetime.datetime.fromisoformat(v.replace("Z","+00:00")).strftime("%Y%m%dT%H%M%SZ"))' "$2") || return 0
+    [[ -n "$ts" ]] && echo "https://snapshot.ubuntu.com/ubuntu/$ts/${BASH_REMATCH[2]}"
+}
 checksum_ok() { [[ -f "$1" ]] && echo "$2  $1" | sha256sum -c --quiet - >/dev/null 2>&1; }
 verify_or_die() {   # verify_or_die <file> <sha256> <what>
     if ! checksum_ok "$1" "$2"; then
@@ -176,6 +188,7 @@ for image in "${IMAGES[@]}"; do
     lock="$LOCK_DIR/packages-$image.yaml"
     [[ -f "$lock" ]] || die "no package lock for $image: $lock (run layers/$LAYER/resolve-packages.sh)"
     dir="$LC/packages/$image"; mkdir -p "$dir"
+    snap=$(rows "$lock" '[str(d.get("resolved_at",""))]')
     np=0; got=0; iso_mnt=
     while IFS='|' read -r file sha url iso path; do
         [[ -n "$file" ]] || continue
@@ -184,7 +197,18 @@ for image in "${IMAGES[@]}"; do
         if checksum_ok "$dest" "$sha"; then continue; fi
         if [[ -n "$url" ]]; then
             log "== $image: fetching $url"
-            retry curl -fL --retry 5 --retry-all-errors -sS -o "$dest.part" "$url"
+            # The Ubuntu archive keeps only the newest version of a package
+            # in a pocket: once a security update supersedes the locked one
+            # its pool URL is a 404 (curl 8.18.0-1ubuntu2.7, 2026-11-01).
+            # snapshot.ubuntu.com serves the archive as it was at the lock's
+            # resolved_at, so the same file - same sha256 - stays reachable.
+            # Transient errors are still retried against the archive first.
+            alt=$(snapshot_url "$url" "$snap")
+            if ! curl -fL --retry 5 -sS -o "$dest.part" "$url"; then
+                [[ -n "$alt" ]] || die "$image: cannot fetch $url"
+                log "== $image: not in the archive any more, fetching $alt"
+                retry curl -fL --retry 5 --retry-all-errors -sS -o "$dest.part" "$alt"
+            fi
         else
             if [[ -z "$iso_mnt" ]]; then
                 [[ -f "$CACHE_DIR/$iso.iso" ]] || die "$image: packages come from $iso, which is not in the cache"

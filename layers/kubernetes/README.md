@@ -30,6 +30,12 @@ lock/<k8s>/                 生成物,进仓库
 (dl.k8s.io、containerd、runc、cni、cri-tools、gvisor)解析时对过再记;没有的(crun、kata)记下
 当天拉到的 sha256——这仍然能把"URL 换了字节"变成构建失败。
 
+Ubuntu 的 `packages-<image>.yaml` 记的是 archive 的 pool URL,而 archive 每个 pocket 只留最新版:
+安全更新一出,锁里那一版的 URL 就 404(2026-11-01 curl 8.18.0-1ubuntu2.7 被 2.8 取代,两张带层的
+Ubuntu 镜像在 fetch 失败)。`ci/fetch-layer.sh` 遇到这种情况改从 `snapshot.ubuntu.com/ubuntu/<resolved_at>/pool/...`
+取同一个文件,sha256 照样按锁校验——锁不用重新解析,镜像仍是锁定那天的字节。要换成新版包就重跑
+`resolve-packages.sh`。
+
 组件版本默认取**解析锁那一刻各自上游最新的稳定版**(与 openstack-magnum-images 的 VM 节点镜像同一规则:
 containerd、runc、crun、cni、Kata 取 GitHub 最新正式版,cri-tools 取同 minor 的最新版,gVisor 列 GCS 桶取
 最新且已上传 tarball 的日期版本);锁一旦写下就钉死,构建仍离线可复现,要升版本就解析新锁。
