@@ -24,14 +24,14 @@ artifacts:
       runs with the installer VM's network switched off.
 
   rocky-10-dvd:
-    description: Rocky Linux 10.2 DVD installer (anaconda/kickstart)
-    # 10.3 replaced 10.2 under pub/ on 2026-11-12 and 10.2 moved to the
-    # vault, same bytes (CHECKSUM there matches). Moving to 10.3 rebuilds the
-    # base image and needs a new package lock, so it is a change of its own.
-    url: https://dl.rockylinux.org/vault/rocky/10.2/isos/x86_64/Rocky-10.2-x86_64-dvd1.iso
+    description: Rocky Linux 10.3 DVD installer (anaconda/kickstart)
+    # pub/ holds only the current point release: when 10.4 ships, 10.3 moves
+    # to https://dl.rockylinux.org/vault/rocky/10.3/isos/x86_64/ with the
+    # same bytes, so only the URL changes then.
+    url: https://dl.rockylinux.org/pub/rocky/10.3/isos/x86_64/Rocky-10.3-x86_64-dvd1.iso
     filename: rocky-10-dvd.iso
-    sha256: "16ca9c96cdb221ba6e1f68579f21bd69fd8da81c6a921d9068949796f91c8feb"
-    size_bytes: 10226171904
+    sha256: "de2e4426cd5177ff9f4760bfa2b5b4dea44f771dfef5daeffde1680d6223e1d0"
+    size_bytes: 10823598080
     licence: various free licences (Rocky BaseOS/AppStream)
     note: |
       Checksum from the CHECKSUM file next to the ISO. The DVD, not the

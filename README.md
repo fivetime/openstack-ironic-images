@@ -139,7 +139,7 @@ Glance 里两条记录都**不带 `hypervisor_type`**(裸金属给 Ironic 用,�
 
 2026-09-08 的实测:
 
-| | Ubuntu 26.04 | Rocky 10.2 |
+| | Ubuntu 26.04 | Rocky 10.3 |
 | --- | --- | --- |
 | 无人值守安装耗时 | 863 秒 | 2337 秒(DVD 10 GB,anaconda 比 subiquity 慢一倍多) |
 | initramfs | 109 MB / 1334 模块 | 225 MB / 725 模块 |
