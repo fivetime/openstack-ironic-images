@@ -25,7 +25,10 @@ artifacts:
 
   rocky-10-dvd:
     description: Rocky Linux 10.2 DVD installer (anaconda/kickstart)
-    url: https://download.rockylinux.org/pub/rocky/10/isos/x86_64/Rocky-10.2-x86_64-dvd1.iso
+    # 10.3 replaced 10.2 under pub/ on 2026-11-12 and 10.2 moved to the
+    # vault, same bytes (CHECKSUM there matches). Moving to 10.3 rebuilds the
+    # base image and needs a new package lock, so it is a change of its own.
+    url: https://dl.rockylinux.org/vault/rocky/10.2/isos/x86_64/Rocky-10.2-x86_64-dvd1.iso
     filename: rocky-10-dvd.iso
     sha256: "16ca9c96cdb221ba6e1f68579f21bd69fd8da81c6a921d9068949796f91c8feb"
     size_bytes: 10226171904
