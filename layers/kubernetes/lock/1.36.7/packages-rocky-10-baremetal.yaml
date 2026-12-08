@@ -19,13 +19,13 @@ requested:
 - tar
 - gzip
 - container-selinux
-resolved_at: '2026-12-08T08:06:10Z'
+resolved_at: '2026-12-08T13:32:07Z'
 packages:
-- file: ca-certificates-2025.2.80_v9.0.305-102.el10.noarch.rpm
-  sha256: fb3e6f93a2cc5b162f30e4641d937d58fa762ed482795da8ae21972b1f6a2193
-  size: 1002107
+- file: ca-certificates-2026.2.92_v9.0.319-100.3.el10_2.noarch.rpm
+  sha256: 92645747b01d378de8db932103b444c80e16afb39852b628e345a4d9515b4ce6
+  size: 1003474
   iso: rocky-10-dvd
-  path: BaseOS/Packages/c/ca-certificates-2025.2.80_v9.0.305-102.el10.noarch.rpm
+  path: BaseOS/Packages/c/ca-certificates-2026.2.92_v9.0.319-100.3.el10_2.noarch.rpm
 - file: conntrack-tools-1.4.8-4.el10.x86_64.rpm
   sha256: e745a4b7ebc163e189f02093d10795bbafa20a576a56c0ccf23a56921528f7f7
   size: 240097
@@ -36,31 +36,31 @@ packages:
   size: 58819
   iso: rocky-10-dvd
   path: AppStream/Packages/c/container-selinux-2.246.0-1.el10.noarch.rpm
-- file: curl-8.12.1-4.el10.x86_64.rpm
-  sha256: 028c7515501e4267bc67267e0514b32aa54bc0f876be39af15024b789c7a9899
-  size: 222533
+- file: curl-8.12.1-6.el10.x86_64.rpm
+  sha256: 0c79807cd9d8f4f2d7187ed188689c830e8c23b047596aaf91a245768598d514
+  size: 221443
   iso: rocky-10-dvd
-  path: BaseOS/Packages/c/curl-8.12.1-4.el10.x86_64.rpm
-- file: ethtool-6.15-2.el10.x86_64.rpm
-  sha256: 41a76322bafdca0362ca90374c66f37c7c771557cf801e7d0eaddb0457ed5f6a
-  size: 329646
+  path: BaseOS/Packages/c/curl-8.12.1-6.el10.x86_64.rpm
+- file: ethtool-6.19-1.el10.x86_64.rpm
+  sha256: b928f66bc41aa4b44c3804bb47944b65304ab0be0281aa618308509320b42e18
+  size: 333738
   iso: rocky-10-dvd
-  path: BaseOS/Packages/e/ethtool-6.15-2.el10.x86_64.rpm
-- file: gzip-1.13-3.el10.x86_64.rpm
-  sha256: a19686661ad329ddd94ef61f778508692a4fdb85bc53334fa4ead22947a551d2
-  size: 176784
+  path: BaseOS/Packages/e/ethtool-6.19-1.el10.x86_64.rpm
+- file: gzip-1.13-4.el10_2.x86_64.rpm
+  sha256: e6f4f188872e9a715a959bb51e9dc5f683be9dec9e554e5604436a3bfac58b30
+  size: 167478
   iso: rocky-10-dvd
-  path: BaseOS/Packages/g/gzip-1.13-3.el10.x86_64.rpm
-- file: iproute-6.17.0-2.el10.x86_64.rpm
-  sha256: 90b3186762e5fed9a46c57c7382df0ae1ca9b93746608941bf0c5cffc13f27f2
-  size: 895942
+  path: BaseOS/Packages/g/gzip-1.13-4.el10_2.x86_64.rpm
+- file: iproute-7.0.0-2.el10.x86_64.rpm
+  sha256: 98ccd8a1eae8ba5c90a5083b0e322d57ec7c629812f0d8a63a2962db0fec57aa
+  size: 890459
   iso: rocky-10-dvd
-  path: BaseOS/Packages/i/iproute-6.17.0-2.el10.x86_64.rpm
-- file: iptables-nft-1.8.11-13.el10.x86_64.rpm
-  sha256: 1a98c572e49ba704d24f6c44d6193f4f1a2f92a049e57820c6d62547f30c2aad
-  size: 194069
+  path: BaseOS/Packages/i/iproute-7.0.0-2.el10.x86_64.rpm
+- file: iptables-nft-1.8.11-16.el10_2.x86_64.rpm
+  sha256: a8072c4858de87a1e10226d0eaa04a7d6bd9cd455ff75958ccfc08ee4a38dfc9
+  size: 186152
   iso: rocky-10-dvd
-  path: AppStream/Packages/i/iptables-nft-1.8.11-13.el10.x86_64.rpm
+  path: AppStream/Packages/i/iptables-nft-1.8.11-16.el10_2.x86_64.rpm
 - file: kmod-31-13.el10.x86_64.rpm
   sha256: d6c6c04731a0a010fd63b14a82a1625509356b6e12cbfea982fe498b02c3ef1f
   size: 139985
@@ -91,21 +91,21 @@ packages:
   size: 77752
   iso: rocky-10-dvd
   path: BaseOS/Packages/l/logrotate-3.22.0-5.el10.x86_64.rpm
-- file: lvm2-2.03.36-2.el10.x86_64.rpm
-  sha256: 7e897302c1580dff5d580ddb1bb7a7b37ecb8ff73e7137282802c2e6d26314b5
-  size: 1671095
+- file: lvm2-2.03.41-3.el10.x86_64.rpm
+  sha256: bbdcf99cd45f42f9a6e28bad5ae7a28b29f1ecd4a1404a92789c30323fba9507
+  size: 1530332
   iso: rocky-10-dvd
-  path: BaseOS/Packages/l/lvm2-2.03.36-2.el10.x86_64.rpm
-- file: socat-1.7.4.4-8.el10.x86_64.rpm
-  sha256: 6dbbd4ad3dc9d6c15470b96dab2e889839680b7aecfb6a240df9beb2142e0a93
-  size: 310670
+  path: BaseOS/Packages/l/lvm2-2.03.41-3.el10.x86_64.rpm
+- file: socat-1.7.4.4-9.el10.x86_64.rpm
+  sha256: b8f6dff52a00375367022cc700032aa53521fe411cd1841d3285ddc23a06406f
+  size: 310279
   iso: rocky-10-dvd
-  path: AppStream/Packages/s/socat-1.7.4.4-8.el10.x86_64.rpm
-- file: tar-1.35-11.el10.x86_64.rpm
-  sha256: c8d7e9e0ed079f12045528819f291f951ca6773affa3cfc2bd985589c54eae40
-  size: 888729
+  path: AppStream/Packages/s/socat-1.7.4.4-9.el10.x86_64.rpm
+- file: tar-1.35-13.el10_2.x86_64.rpm
+  sha256: b6d8a274b1214338f2e858c945db5a136666514e762509cd7978fc32b2929535
+  size: 878826
   iso: rocky-10-dvd
-  path: BaseOS/Packages/t/tar-1.35-11.el10.x86_64.rpm
+  path: BaseOS/Packages/t/tar-1.35-13.el10_2.x86_64.rpm
 - file: zstd-1.5.5-9.el10.x86_64.rpm
   sha256: 64033d20aad1e2892249cd42d5348fd5fd676a5aa0894a8f823f64c7944d73a9
   size: 472885
