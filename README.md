@@ -70,7 +70,7 @@ IMAGE_STORE=rbd pipelines/distro-iso/push-to-glance.sh dist ubuntu-26.04-baremet
 # 带 k8s 层(锁文件已在仓库里;缓存要先拉)
 sudo ci/fetch-layer.sh kubernetes 1.37.0 ubuntu-26.04-baremetal
 BAREMETAL_ADMIN_PASSWORD='...' sudo ./build.sh ubuntu-26.04-baremetal --layer kubernetes=1.37.0
-IMAGE_STORE=rbd pipelines/distro-iso/push-to-glance.sh dist ubuntu-26.04-baremetal-v1.37.0
+IMAGE_STORE=rbd pipelines/distro-iso/push-to-glance.sh dist ubuntu-26.04-baremetal-v1.37.4
 ```
 
 **为什么 `IMAGE_STORE=rbd`。** 曾经有一段时间(2026-09-10 当天)这里写的是 `s3`:Metal3 的
@@ -115,8 +115,8 @@ s3 后端的 location URI 长这样 `s3://<access-key>:<secret-key>@host/bucket/
 | --- | --- | --- |
 | `ubuntu-26.04-baremetal` | subiquity | CI 构建、九条校验全过、串口登录实测、已推 Glance、**DL360 Gen10 真机验收通过(2026-09-08)**;**2026-10-04 CI 重建(14 条校验全过,Glance `364f0e22`,旧镜像已删):每块网卡开机即把 RX ring 调到上限(≤4096)、initramfs 不带网络——server01 真机两次开机验收:tg3 200→2047、bnx2x 214→4078,ring 先于 networkd,config drive 没提到的网口全部 down 不拿地址** |
 | `rocky-10-baremetal` | kickstart | CI 构建、十条校验全过、串口登录实测、已推 Glance、**DL360 Gen10 真机验收通过(2026-09-08,第二版镜像)**;2026-10-04 CI 重建同上两项(14 条校验全过含 SELinux 标签,Glance `b319e911`,旧镜像已删),**这两项未上真机** |
-| `ubuntu-26.04-baremetal-v1.37.0` | 上者 + k8s 层 | 本地构建,12 条基础 + 12 条层校验全过;**Magnum 在 KVM 上(q35 测试记录)建成 1+1 集群 5 分 44 秒,七种 runtimeClassName 全过,控制面镜像零拉取(2026-09-09)**;真机待验 |
-| `rocky-10-baremetal-v1.37.0` | 上者 + k8s 层 | 本地构建,12 + 12 条校验全过(2026-09-09);Magnum/真机待验 |
+| `ubuntu-26.04-baremetal-v1.36.8` / `-v1.37.4` | 上者 + k8s 层 | **2026-12-17 CI 构建(run 50059185185)并推 Glance(private):开机检查过(kubelet、containerd v2.4.3、crun、gvisor 与五种 kata 起得来;kata-qemu-runtime-rs 在 CI 虚机上起不来,按约定放过)**;组件版本与 Magnum 虚拟机镜像一致(每个小版本只留最新补丁,旧 1.36.7/1.37.3 镜像与锁已删);较早 v1.37.0 曾在 KVM 上建成 1+1 集群、七种 runtimeClassName 全过(2026-09-09);真机待验 |
+| `rocky-10-baremetal-v1.36.8` / `-v1.37.4` | 上者 + k8s 层 | 2026-12-17 同上一行(同一次 CI、同一开机检查结果,已推 Glance);Magnum/真机待验 |
 | `freebsd-ufs-15.1-baremetal` / `freebsd-ufs-14.5-baremetal` | bsdinstall | 2026-09-24 加:官方 DVD 离线装(15.1 pkgbase、14.5 distsets),UFS 根;**Server09 真机验收两版都过(2026-09-24:iLO VSP 串口登录、smartpqi/bxe 10G、根 361G、Ironic 网络数据生效、出公网)**;串口 COM1(ttyS0,HPE iLO VSP);09-25 起 dhcpcd 10.5.2 是唯一 DHCP 客户端;**09-25 CI 正式构建已推 Glance(private)**。nuageinit 不认 bond/VLAN 且遇 VLAN 就 Lua 报错,镜像自带渲染器,见 `pipelines/bsdinstall-iso/README.md` |
 | `freebsd-zfs-15.1-baremetal` / `freebsd-zfs-14.5-baremetal` | bsdinstall | 2026-09-25 加:同上,只是根为 ZFS(zfsboot:zroot、`ROOT/default`、无 swap);growfs 扩分区+`zpool online -e`;首启 `zpool reguid` 换池 GUID;verify 在构建机只读导入池(改名、不写 cache、不加 -f);启动验证加一次重启。本机试建 61 项全过;未上真机 |
 
